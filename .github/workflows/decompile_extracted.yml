@@ -1,0 +1,34 @@
+name: Decompile Extracted Classes
+
+on:
+  workflow_dispatch:
+
+jobs:
+  decompile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Download Vineflower and decompile .class files
+        run: |
+          mkdir -p tools src/main/java
+          curl -sSL -o tools/vineflower.jar https://github.com/Vineflower/vineflower/releases/download/1.12.0/vineflower-1.12.0.jar
+          find . -type f -name "*.class" ! -path "./tools/*" > class_list.txt
+          if [ ! -s class_list.txt ]; then
+            echo "No .class files found in repository."
+            exit 1
+          fi
+          xargs -a class_list.txt java -jar tools/vineflower.jar --outputdir=src/main/java
+
+      - name: Upload decompiled Java sources
+        uses: actions/upload-artifact@v4
+        with:
+          name: decompiled-java-src
+          path: src/main/java/
